@@ -1,4 +1,5 @@
-﻿# Production stack for /root/ecommerce on personal-server (104.248.224.133).
+﻿# Production stack for /opt/hauseoftech/ecommerce on dwlabs2.
+# Images compile on that server. Secrets live in deploy/.env.
 # Secrets and host ports live in deploy/.env (from root .env) — not here.
 #
 # Default host binds (override in .env if needed):
@@ -28,10 +29,6 @@ services:
       interval: 5s
       timeout: 5s
       retries: 15
-    deploy:
-      resources:
-        limits:
-          memory: 192M
 
   redis:
     image: redis:7-alpine
@@ -44,10 +41,6 @@ services:
       interval: 5s
       timeout: 5s
       retries: 15
-    deploy:
-      resources:
-        limits:
-          memory: 48M
 
   flyway:
     image: flyway/flyway:10
@@ -79,10 +72,6 @@ services:
       - "127.0.0.1:${MINIO_HOST_PORT:-9002}:9000"
     volumes:
       - minio_data:/data
-    deploy:
-      resources:
-        limits:
-          memory: 160M
 
   createbuckets:
     image: ecommerce-createbuckets:local
@@ -108,8 +97,8 @@ services:
   backend:
     image: ecommerce-backend:runtime
     build:
-      context: .
-      dockerfile: Dockerfile.backend
+      context: ..
+      dockerfile: deploy/Dockerfile.backend
     restart: unless-stopped
     depends_on:
       postgres:
@@ -123,24 +112,24 @@ services:
       createbuckets:
         condition: service_completed_successfully
     env_file: .env
-    volumes:
-      - ./artifacts/api:/usr/local/bin/api:ro
     ports:
       - "127.0.0.1:${BACKEND_HOST_PORT:-8082}:8080"
-    deploy:
-      resources:
-        limits:
-          memory: 96M
 
   frontend:
-    image: node:22-alpine
+    image: ecommerce-frontend:runtime
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.frontend
+      args:
+        API_URL: ${API_URL:-http://backend:8080}
+        APP_MODE: ${APP_MODE:-demo}
+        NEXT_PUBLIC_APP_MODE: ${NEXT_PUBLIC_APP_MODE:-demo}
+        DEMO_CONTACT_EMAIL: ${DEMO_CONTACT_EMAIL:-arnoldchrisoduor@gmail.com}
+        DEMO_CONTACT_PHONE: ${DEMO_CONTACT_PHONE:-+254791165995}
     restart: unless-stopped
     depends_on:
       - backend
-    working_dir: /app
     env_file: .env
-    volumes:
-      - ./artifacts/frontend:/app:ro
     environment:
       API_URL: ${API_URL:-http://backend:8080}
       PORT: "3000"
@@ -148,13 +137,8 @@ services:
       NODE_ENV: ${NODE_ENV:-production}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@example.com}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-change-me-in-production}
-    command: ["node", "server.js"]
     ports:
       - "127.0.0.1:${FRONTEND_HOST_PORT:-3082}:3000"
-    deploy:
-      resources:
-        limits:
-          memory: 192M
 
 volumes:
   postgres_data:

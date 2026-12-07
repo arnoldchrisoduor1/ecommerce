@@ -1,6 +1,18 @@
-# One-time base image: alpine + CA certs.
-# The Go binary is bind-mounted at runtime (see docker-compose.prod.yml) —
-# do NOT COPY artifacts here (that made deploys thrash a 400MB VPS).
+# Compile the API on the server that runs compose.
+FROM golang:1.25-alpine AS build
+
+RUN apk add --no-cache git ca-certificates
+
+WORKDIR /src
+COPY backend/go.mod backend/go.sum ./
+RUN go mod download
+
+COPY backend/ ./
+RUN CGO_ENABLED=0 go build -o /out/api ./cmd/api
+
 FROM alpine:3.20
+
 RUN apk add --no-cache ca-certificates
+COPY --from=build /out/api /usr/local/bin/api
+EXPOSE 8080
 ENTRYPOINT ["/usr/local/bin/api"]

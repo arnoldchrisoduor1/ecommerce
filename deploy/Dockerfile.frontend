@@ -1,9 +1,41 @@
-# Unused when compose uses image: node:22-alpine + bind mount.
-# Kept so `docker compose build frontend` still works if someone runs it.
+# Compile the Next.js standalone server on the machine that runs compose.
+FROM node:22-alpine AS build
+
+WORKDIR /src/frontend
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
+
+COPY frontend/ ./
+
+ARG API_URL=http://backend:8080
+ARG APP_MODE=demo
+ARG NEXT_PUBLIC_APP_MODE=demo
+ARG DEMO_CONTACT_EMAIL=arnoldchrisoduor@gmail.com
+ARG DEMO_CONTACT_PHONE=+254791165995
+ENV API_URL=$API_URL
+ENV APP_MODE=$APP_MODE
+ENV NEXT_PUBLIC_APP_MODE=$NEXT_PUBLIC_APP_MODE
+ENV DEMO_CONTACT_EMAIL=$DEMO_CONTACT_EMAIL
+ENV DEMO_CONTACT_PHONE=$DEMO_CONTACT_PHONE
+ENV NEXT_PUBLIC_DEMO_CONTACT_EMAIL=$DEMO_CONTACT_EMAIL
+ENV NEXT_PUBLIC_DEMO_CONTACT_PHONE=$DEMO_CONTACT_PHONE
+
+RUN npm run build \
+ && if [ -f .next/standalone/server.js ]; then \
+      mkdir -p /out/.next && cp -a .next/standalone/. /out/ && cp -a .next/static /out/.next/static; \
+    elif [ -f .next/standalone/frontend/server.js ]; then \
+      mkdir -p /out/.next && cp -a .next/standalone/frontend/. /out/ && cp -a .next/static /out/.next/static; \
+    else \
+      echo "standalone server.js not found" && find .next/standalone -name server.js && exit 1; \
+    fi \
+ && cp -a public /out/public
+
 FROM node:22-alpine
+
 WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=3000
 ENV HOSTNAME=0.0.0.0
-USER node
+COPY --from=build /out ./
+EXPOSE 3000
 CMD ["node", "server.js"]

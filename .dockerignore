@@ -1,0 +1,10 @@
+.git
+**/node_modules
+**/.next
+deploy/artifacts
+**/*.md
+tests
+*.pub
+.env
+.env.*
+!.env.example

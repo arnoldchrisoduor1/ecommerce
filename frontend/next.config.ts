@@ -74,6 +74,8 @@ const nextConfig: NextConfig = {
       { protocol: 'http', hostname: 'localhost' },
       { protocol: 'https', hostname: 'ecomm-api.oduor-arnold.com' },
       { protocol: 'https', hostname: 'ecommerce.oduor-arnold.com' },
+      { protocol: 'https', hostname: 'ecomm-api.hauseoftech.com' },
+      { protocol: 'https', hostname: 'ecommerce.hauseoftech.com' },
     ],
   },
   async rewrites() {
